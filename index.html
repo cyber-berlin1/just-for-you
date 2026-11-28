@@ -20,12 +20,16 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if (window.location.protocol === 'file:') {
+      (function () {
         var isSourceZip = !!document.querySelector('script[src="/src/main.tsx"]');
-        window.location.replace(
-          isSourceZip ? './public/Our-Museum-Offline.html' : './Our-Museum-Offline.html'
-        );
-      }
+        if (window.location.protocol === 'file:') {
+          window.location.replace(
+            isSourceZip ? './public/Our-Museum-Offline.html' : './Our-Museum-Offline.html'
+          );
+        } else if (isSourceZip && window.location.hostname.endsWith('github.io')) {
+          window.location.replace('./public/Our-Museum-Offline.html');
+        }
+      })();
     </script>
   </body>
 </html>
