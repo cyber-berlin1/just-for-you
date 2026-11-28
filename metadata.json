@@ -1,0 +1,8 @@
+{
+  "name": "Our Museum — A Gallery, Just for You",
+  "description": "An interactive 3D romantic museum walkthrough and proposal gallery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
