@@ -4,6 +4,7 @@ import { GalleryConfig } from '../config/galleryConfig';
 import {
   MUSEUM_BOUNDS,
   MuseumPhase,
+  computeResponsiveCameraFov,
   computeWalkChoreography,
   dampFactor,
   lerp,
@@ -115,16 +116,21 @@ export function MuseumCanvas({
 
     const gl = renderer.getContext();
     const isSoftwareGl = isSoftwareRendererContext(gl);
+    const isMobile =
+      window.matchMedia?.('(pointer: coarse)').matches ||
+      Math.min(window.innerWidth, window.innerHeight) < 768;
 
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2)
     );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = !isSoftwareGl;
     if (!isSoftwareGl) {
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = isMobile
+        ? THREE.PCFShadowMap
+        : THREE.PCFSoftShadowMap;
     }
 
     const canvas = renderer.domElement;
@@ -143,7 +149,7 @@ export function MuseumCanvas({
 
     let museum: MuseumSceneHandle;
     try {
-      museum = createMuseumScene(renderer, config, isSoftwareGl);
+      museum = createMuseumScene(renderer, config, isSoftwareGl, isMobile);
     } catch {
       renderer.dispose();
       if (canvas.parentElement === container) {
@@ -168,6 +174,7 @@ export function MuseumCanvas({
       const h = container.clientHeight || window.innerHeight;
       renderer.setSize(w, h, false);
       museum.camera.aspect = w / h;
+      museum.camera.fov = computeResponsiveCameraFov(w / h);
       museum.camera.updateProjectionMatrix();
     };
     resize();
@@ -180,7 +187,10 @@ export function MuseumCanvas({
     const projVec = new THREE.Vector3();
 
     // Initial camera placement near Hero alcove
-    museum.camera.position.set(8.5, 2.05, 4.2);
+    const initPortrait =
+      (container.clientWidth || window.innerWidth) <
+      (container.clientHeight || window.innerHeight);
+    museum.camera.position.set(8.5, 2.05, 4.2 * (initPortrait ? 1.45 : 1));
     museum.camera.lookAt(lookCurrent);
 
     const afterDraw = createAfterDrawPacer(gl);
@@ -221,7 +231,7 @@ export function MuseumCanvas({
         curPhase === 'said-yes' ||
         curPhase === 'kiss-prompt' ||
         curPhase === 'kiss' ||
-        curPhase === 'memories';
+        curPhase === 'finale';
       if (boardYesNow !== sim.lastBoardYes) {
         sim.lastBoardYes = boardYesNow;
         museum.setBoardSaidYes(boardYesNow);
@@ -327,11 +337,15 @@ export function MuseumCanvas({
               callbacksRef.current.onShowBoard();
             }
           }
-        } else if (curPhase === 'said-yes' || curPhase === 'kiss-prompt') {
+        } else if (
+          curPhase === 'said-yes' ||
+          curPhase === 'kiss-prompt' ||
+          curPhase === 'finale'
+        ) {
           sim.kneelBlend = Math.max(0, sim.kneelBlend - dt * 2.2);
           sim.hugBlend = Math.min(1, sim.hugBlend + dt * 1.8);
           sim.kissBlend = Math.max(0, sim.kissBlend - dt * 1.8);
-        } else if (curPhase === 'kiss' || curPhase === 'memories') {
+        } else if (curPhase === 'kiss') {
           sim.kneelBlend = 0;
           sim.hugBlend = 1;
           sim.kissBlend = Math.min(1, sim.kissBlend + dt * 2.2);
@@ -398,7 +412,8 @@ export function MuseumCanvas({
         dt,
         curPhase === 'said-yes' ||
           curPhase === 'kiss-prompt' ||
-          curPhase === 'kiss'
+          curPhase === 'kiss' ||
+          curPhase === 'finale'
       );
 
       // Direct DOM update for Berlin & Yashra overhead name tags + speech bubble (zero React re-renders)
@@ -409,11 +424,10 @@ export function MuseumCanvas({
         const showTag =
           curPhase !== 'intro' &&
           curPhase !== 'board' &&
-          curPhase !== 'said-yes' &&
-          curPhase !== 'memories';
+          curPhase !== 'said-yes';
         const w = container.clientWidth || window.innerWidth;
         const h = container.clientHeight || window.innerHeight;
-        const kissSpread = smoothstep(sim.kissBlend) * 24;
+        const kissSpread = smoothstep(sim.kissBlend) * (w < 640 ? 18 : 24);
 
         const himHeadY =
           museum.him.root.position.y +
@@ -467,7 +481,10 @@ export function MuseumCanvas({
 
     const tick = (now: number) => {
       if (disposed || !renderer) return;
-      const dt = Math.min(0.24, Math.max(0.001, (now - lastNow) / 1000));
+      const dt = Math.min(
+        isSoftwareGl ? 0.24 : 0.05,
+        Math.max(0.001, (now - lastNow) / 1000)
+      );
       lastNow = now;
 
       updateSimulation(dt);
@@ -546,7 +563,7 @@ export function MuseumCanvas({
         <div
           ref={bubbleRef}
           data-testid="speech-bubble"
-          className="bg-white text-[#2b2023] text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-xl shadow-lg whitespace-nowrap transition-all duration-300"
+          className="bg-white text-[#2b2023] text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-xl shadow-lg max-w-[78vw] whitespace-normal sm:whitespace-nowrap text-center transition-all duration-300"
           style={{ opacity: 0 }}
         />
         <div className="inline-flex items-center gap-1.5 bg-[#1e1c1e]/85 text-white text-xs font-semibold px-2.5 py-1 rounded-md shadow">

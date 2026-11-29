@@ -43,7 +43,8 @@ interface FrameHandle {
 export function createMuseumScene(
   renderer: THREE.WebGLRenderer,
   config: GalleryConfig,
-  isSoftwareGl: boolean
+  isSoftwareGl: boolean,
+  isMobile = false
 ): MuseumSceneHandle {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x161416);
@@ -225,7 +226,8 @@ export function createMuseumScene(
   sunLight.target.position.set(HERO, 0, -3);
   if (!isSoftwareGl) {
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    const shadowRes = isMobile ? 512 : 1024;
+    sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.left = -7;
     sunLight.shadow.camera.right = 7;
     sunLight.shadow.camera.top = 7;
@@ -347,23 +349,31 @@ export function createMuseumScene(
 
   function applyImageToFrame(frame: FrameHandle, src: string) {
     const img = new Image();
+    img.decoding = 'async';
     img.onload = () => {
-      const tex = trackTex(new THREE.Texture(img));
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = anisotropy;
-      tex.needsUpdate = true;
+      const upload = () => {
+        const tex = trackTex(new THREE.Texture(img));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = anisotropy;
+        tex.needsUpdate = true;
 
-      const mat = frame.photoMesh.material as THREE.MeshStandardMaterial;
-      mat.map = tex;
-      mat.needsUpdate = true;
+        const mat = frame.photoMesh.material as THREE.MeshStandardMaterial;
+        mat.map = tex;
+        mat.needsUpdate = true;
 
-      const ratio = img.width / img.height;
-      const boxRatio = frame.innerW / frame.innerH;
-      frame.photoMesh.scale.set(
-        ratio > boxRatio ? 1 : ratio / boxRatio,
-        ratio > boxRatio ? boxRatio / ratio : 1,
-        1
-      );
+        const ratio = img.width / img.height;
+        const boxRatio = frame.innerW / frame.innerH;
+        frame.photoMesh.scale.set(
+          ratio > boxRatio ? 1 : ratio / boxRatio,
+          ratio > boxRatio ? boxRatio / ratio : 1,
+          1
+        );
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(upload, upload);
+      } else {
+        upload();
+      }
     };
     img.src = src;
   }
@@ -454,15 +464,23 @@ export function createMuseumScene(
       return;
     }
     const img = new Image();
+    img.decoding = 'async';
     img.onload = () => {
-      const r = img.width / img.height;
-      const w = r < 1 ? 2.55 * r : 2.55;
-      const h = w / r;
-      const tex = trackTex(new THREE.Texture(img));
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = anisotropy;
-      tex.needsUpdate = true;
-      createGalleryFrame(fx, w, h, tex, false, false);
+      const upload = () => {
+        const r = img.width / img.height;
+        const w = r < 1 ? 2.55 * r : 2.55;
+        const h = w / r;
+        const tex = trackTex(new THREE.Texture(img));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = anisotropy;
+        tex.needsUpdate = true;
+        createGalleryFrame(fx, w, h, tex, false, false);
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(upload, upload);
+      } else {
+        upload();
+      }
     };
     img.src = src;
   });
@@ -628,7 +646,8 @@ export function createMuseumScene(
   );
 
   const hearts: FloatingHeart[] = [];
-  for (let i = 0; i < 24; i++) {
+  const heartCount = isMobile ? 16 : 24;
+  for (let i = 0; i < heartCount; i++) {
     const mesh = new THREE.Mesh(heartGeo, heartMats[i % heartMats.length]);
     const scale = 0.6 + (i % 5) * 0.14;
     mesh.scale.setScalar(scale);

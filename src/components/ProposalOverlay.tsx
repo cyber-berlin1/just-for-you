@@ -4,12 +4,11 @@ interface ProposalOverlayProps {
   phase: MuseumPhase;
   hisName: string;
   noState: NoButtonState;
-  showMemoriesCta: boolean;
+  showReplayCta: boolean;
   onNoClick: () => void;
   onYesClick: () => void;
   onKissYes: () => void;
   onKissSkip: () => void;
-  onSeeMemories: () => void;
   onReplay: () => void;
 }
 
@@ -94,31 +93,38 @@ export function ProposalOverlay({
   phase,
   hisName,
   noState,
-  showMemoriesCta,
+  showReplayCta,
   onNoClick,
   onYesClick,
   onKissYes,
   onKissSkip,
-  onSeeMemories,
   onReplay,
 }: ProposalOverlayProps) {
   const showBoard = phase === 'board' || phase === 'said-yes';
   const saidYes = phase === 'said-yes';
+  const isCompact =
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+  const effectiveYesScale = isCompact
+    ? Math.min(noState.yesScale, 1.95)
+    : noState.yesScale;
+  const noShiftPx = isCompact
+    ? Math.min(noState.noCount * 10, 32)
+    : Math.min(noState.noCount * 22, 92);
 
   return (
     <>
       {/* Zoomed-in Interactive Museum Board Card (matches video 00:15 - 00:22) */}
       {showBoard && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center p-4 sm:p-8 pointer-events-auto">
+        <div className="fixed inset-0 z-20 flex items-center justify-center p-3.5 sm:p-8 bg-[#141214]/45 backdrop-blur-[3px] pointer-events-auto">
           <div
             data-testid="proposal-board"
-            className="w-full max-w-[600px] bg-[#f8f5ef] border-[6px] border-[#151416] rounded-md px-6 py-8 sm:px-10 sm:py-11 text-center shadow-2xl"
+            className="w-full max-w-[600px] bg-[#f8f5ef] border-[4px] sm:border-[6px] border-[#151416] rounded-md px-5 py-7 sm:px-10 sm:py-11 text-center shadow-2xl overflow-hidden"
           >
             <CuteCatSvg happy={saidYes} sad={!saidYes && noState.sadCat} />
 
             {saidYes ? (
               <div className="mt-4">
-                <h2 className="font-editorial text-4xl sm:text-5xl font-medium text-[#2b2023]">
+                <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#2b2023]">
                   forever starts now ❤️
                 </h2>
                 <p className="mt-3 text-sm font-medium text-[#8b7b7f] tracking-wide">
@@ -128,7 +134,7 @@ export function ProposalOverlay({
             ) : (
               <>
                 <h2 className="mt-3 font-editorial text-3xl sm:text-5xl font-medium text-[#261e20] leading-tight">
-                  Will you marry me? 🥺
+                  Will you be mine? 🥺
                 </h2>
 
                 <p
@@ -139,15 +145,15 @@ export function ProposalOverlay({
                   {noState.noCount > 0 ? noState.message : '\u00A0'}
                 </p>
 
-                <div className="mt-6 flex items-center justify-center gap-4 min-h-[80px] relative">
+                <div className="mt-5 sm:mt-6 flex items-center justify-center gap-3 sm:gap-4 min-h-[84px] sm:min-h-[96px] relative">
                   <button
                     type="button"
                     data-testid="yes-btn"
                     onClick={onYesClick}
                     style={{
-                      transform: `scale(${noState.yesScale})`,
+                      transform: `scale(${effectiveYesScale})`,
                     }}
-                    className="px-10 py-3 rounded-full bg-[#cf4568] hover:bg-[#be385b] text-white font-semibold text-base sm:text-lg shadow-md transition-transform duration-300 ease-out cursor-pointer z-10 origin-center"
+                    className="px-8 sm:px-10 py-2.5 sm:py-3 min-h-[44px] rounded-full bg-[#cf4568] hover:bg-[#be385b] text-white font-semibold text-base sm:text-lg shadow-md transition-transform duration-300 ease-out cursor-pointer z-10 origin-center"
                   >
                     Yes
                   </button>
@@ -159,9 +165,9 @@ export function ProposalOverlay({
                       onClick={onNoClick}
                       style={{
                         transform: `scale(${noState.noScale})`,
-                        marginLeft: `${Math.min(noState.noCount * 22, 92)}px`,
+                        marginLeft: `${noShiftPx}px`,
                       }}
-                      className="px-8 py-3 rounded-full bg-white border border-[#dcd6ce] text-[#2b2023] font-medium text-base hover:bg-[#f2eee7] transition-all duration-300 cursor-pointer"
+                      className="px-7 sm:px-8 py-2.5 sm:py-3 min-h-[44px] rounded-full bg-white border border-[#dcd6ce] text-[#2b2023] font-medium text-base hover:bg-[#f2eee7] transition-all duration-300 cursor-pointer"
                     >
                       No
                     </button>
@@ -173,12 +179,12 @@ export function ProposalOverlay({
         </div>
       )}
 
-      {/* Bottom Prompt: "Noah wants to kiss you" (matches video 00:24) */}
+      {/* Bottom Prompt: "Berlin wants to kiss you" */}
       {phase === 'kiss-prompt' && (
-        <div className="fixed inset-x-0 bottom-8 z-30 flex justify-center px-4 pointer-events-auto">
+        <div className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3.5 pointer-events-auto">
           <div
             data-testid="kiss-prompt-bar"
-            className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 px-5 py-3 rounded-2xl bg-[#3c3839]/95 border border-white/15 shadow-2xl"
+            className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-[#3c3839]/95 border border-white/15 shadow-2xl max-w-full"
           >
             <span className="text-sm sm:text-base font-medium text-[#f7f2ea]">
               {hisName} wants to kiss you
@@ -188,7 +194,7 @@ export function ProposalOverlay({
                 type="button"
                 data-testid="kiss-no-btn"
                 onClick={onKissSkip}
-                className="px-4 py-1.5 rounded-lg bg-[#2a2728] hover:bg-[#1f1d1e] text-[#e8e2da] text-sm font-medium transition cursor-pointer"
+                className="px-4 py-2 min-h-[40px] rounded-lg bg-[#2a2728] hover:bg-[#1f1d1e] text-[#e8e2da] text-sm font-medium transition cursor-pointer"
               >
                 Not now
               </button>
@@ -196,7 +202,7 @@ export function ProposalOverlay({
                 type="button"
                 data-testid="kiss-yes-btn"
                 onClick={onKissYes}
-                className="px-5 py-1.5 rounded-lg bg-[#f6efe4] hover:bg-white text-[#1f191b] text-sm font-semibold transition cursor-pointer"
+                className="px-5 py-2 min-h-[40px] rounded-lg bg-[#f6efe4] hover:bg-white text-[#1f191b] text-sm font-semibold transition cursor-pointer"
               >
                 Yes
               </button>
@@ -205,23 +211,16 @@ export function ProposalOverlay({
         </div>
       )}
 
-      {/* Post-kiss memory gallery & replay controls */}
-      {phase === 'kiss' && showMemoriesCta && (
-        <div className="fixed inset-x-0 bottom-7 z-30 flex items-center justify-center gap-3 px-4 pointer-events-auto">
+      {/* Post-kiss / finale replay control */}
+      {((phase === 'kiss' && showReplayCta) || phase === 'finale') && (
+        <div className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-4 pointer-events-auto">
           <button
             type="button"
-            data-testid="see-memories-btn"
-            onClick={onSeeMemories}
-            className="px-7 py-3 rounded-full bg-[#cf4568] hover:bg-[#be385b] text-white font-semibold text-sm sm:text-base shadow-xl transition cursor-pointer"
-          >
-            See our memories
-          </button>
-          <button
-            type="button"
+            data-testid="replay-btn"
             onClick={onReplay}
-            className="px-5 py-3 rounded-full bg-[#242123]/95 hover:bg-[#181617] text-[#f6efe4] border border-white/15 font-medium text-sm transition cursor-pointer"
+            className="px-6 py-3 min-h-[44px] rounded-full bg-[#242123]/95 hover:bg-[#181617] text-[#f6efe4] border border-white/15 font-medium text-sm sm:text-base shadow-xl transition cursor-pointer"
           >
-            Replay walk
+            Walk through the gallery again
           </button>
         </div>
       )}

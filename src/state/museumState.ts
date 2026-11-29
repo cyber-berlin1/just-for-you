@@ -6,7 +6,7 @@ export type MuseumPhase =
   | 'said-yes'
   | 'kiss-prompt'
   | 'kiss'
-  | 'memories';
+  | 'finale';
 
 export interface NoButtonState {
   noCount: number;
@@ -58,6 +58,17 @@ export function smoothstep(t: number): number {
 
 export function dampFactor(dt: number, k: number): number {
   return 1 - Math.exp(-Math.max(0, dt) * k);
+}
+
+export function computeResponsiveCameraFov(aspect: number): number {
+  if (!Number.isFinite(aspect) || aspect >= 1) return 48;
+  const targetHFovRad = (38 * Math.PI) / 180;
+  const vFovDeg =
+    (2 *
+      Math.atan(Math.tan(targetHFovRad / 2) / Math.max(0.42, aspect)) *
+      180) /
+    Math.PI;
+  return clamp(vFovDeg, 48, 66);
 }
 
 export function computeNoState(
@@ -116,7 +127,8 @@ export function computeWalkChoreography(
 
   // Speech bubble during walk
   let bubbleText: string | null = null;
-  if (cx >= 8.2 && cx < 15.0) {
+  const greetBubbleStart = isPortraitViewport ? 9.5 : 8.2;
+  if (cx >= greetBubbleStart && cx < 15.0) {
     bubbleText = 'hi baby 🥰';
   } else if (cx >= 17.0 && cx < 27.2) {
     bubbleText = 'same hands 😂❤️';
@@ -127,10 +139,10 @@ export function computeWalkChoreography(
   const herZ = lerp(-2.75, -3.05, smoothstep((cx - 14) / 4));
 
   // Him path:
-  // While cx < 14.5, Noah stands warmly around x = 15.4, z = -3.35 facing her (-PI/2 -> turning +PI/2 to walk)
-  // Once cx >= 14.5, he falls in smoothly beside her at (cx - 0.25, -3.65)
+  // While cx < 14.5, Berlin stands warmly waiting facing her (-PI/2 -> turning +PI/2 to walk)
+  // Once cx >= 14.5, he falls in smoothly beside her
   const joinT = smoothstep((cx - 12.2) / 4.0);
-  const himWaitX = 15.4;
+  const himWaitX = isPortraitViewport ? 14.0 : 15.4;
   const himWaitZ = -3.45;
   const himWalkX = lerp(cx - 0.15, cx - 0.55, smoothstep((cx - 27.5) / 4.5));
   const himWalkZ = lerp(-3.45, -3.65, smoothstep((cx - 15) / 3));
@@ -143,7 +155,7 @@ export function computeWalkChoreography(
   const herLookWall = nearHero * 0.45 + holdHandsFactor * 0.28;
   const herYaw = lerp(Math.PI * 0.5, Math.PI * 0.85, herLookWall);
 
-  // Noah looks left (-PI/2) at Yashra during greeting, then turns right (+PI/2) as they walk together
+  // Berlin looks left (-PI/2) at Yashra during greeting, then turns right (+PI/2) as they walk together
   const himLookBack = 1 - smoothstep((cx - 13.6) / 2.2);
   const himYaw = lerp(
     Math.PI * 0.5 + holdHandsFactor * 0.22,
@@ -152,9 +164,9 @@ export function computeWalkChoreography(
   );
 
   // Camera choreography:
-  // 1) Near Hero: frames hero portrait + Yashra + Noah on right (matching video frame 00:06-00:08)
-  // 2) Holding hands: cozy behind/angled shot viewing them & gallery frames (matching video 00:09-00:10)
-  // 3) Approaching end: sweeps smoothly in front to reveal the "Will you marry me?" wall display (00:11)
+  // 1) Near Hero: frames hero portrait + Yashra + Berlin on right
+  // 2) Holding hands: cozy behind/angled shot viewing them & gallery frames
+  // 3) Approaching end: sweeps smoothly in front to reveal the "Will you be mine?" wall display
   const heroCamMix =
     smoothstep((cx - 4.5) / 2.5) * (1 - smoothstep((cx - 14.2) / 3.0));
   const endCamMix = smoothstep((cx - 27.5) / 6.0);
@@ -167,11 +179,19 @@ export function computeWalkChoreography(
   const baseLookY = 1.65;
   const baseLookZ = -4.2;
 
-  // Hero alcove showcase cam (frames big black alcove + Yashra + Noah)
-  const heroCamX = lerp(9.2, 12.6, smoothstep((cx - 6) / 7));
+  // Hero alcove showcase cam (frames big black alcove + Yashra + Berlin)
+  const heroCamX = lerp(
+    isPortraitViewport ? 9.8 : 9.2,
+    12.6,
+    smoothstep((cx - 6) / 7)
+  );
   const heroCamY = 2.05;
   const heroCamZ = 4.3 * k;
-  const heroLookX = lerp(11.0, 12.4, smoothstep((cx - 6) / 7));
+  const heroLookX = lerp(
+    isPortraitViewport ? 11.5 : 11.0,
+    12.4,
+    smoothstep((cx - 6) / 7)
+  );
   const heroLookY = 2.35;
   const heroLookZ = -4.8;
 

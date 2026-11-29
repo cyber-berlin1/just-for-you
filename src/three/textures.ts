@@ -426,6 +426,11 @@ export function createProposalBoardTexture(
     g.fillStyle = bgGrad;
     g.fillRect(0, 0, 1024, 580);
 
+    // Subtle warm gold gallery hairline frame inside board
+    g.strokeStyle = 'rgba(182, 148, 102, 0.28)';
+    g.lineWidth = 2;
+    g.strokeRect(26, 26, 972, 528);
+
     if (saidYes) {
       // Scatter decorative pastel hearts around cat
       const spots: Array<[number, number, number, string]> = [
@@ -456,7 +461,7 @@ export function createProposalBoardTexture(
       g.fillStyle = '#261e20';
       g.textAlign = 'center';
       g.font = '500 58px "Cormorant Garamond", Georgia, serif';
-      g.fillText('Will you marry me? 🥺', 512, 315);
+      g.fillText('Will you be mine? 🥺', 512, 315);
 
       // Decorative Yes / No pill preview matching the real interactive buttons
       const drawPill = (
@@ -503,6 +508,30 @@ export function createProposalBoardTexture(
   return { texture, redraw };
 }
 
+export function createProposalHaloTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(
+    size / 2,
+    size / 2,
+    8,
+    size / 2,
+    size / 2,
+    size / 2
+  );
+  grad.addColorStop(0, 'rgba(255, 226, 188, 0.42)');
+  grad.addColorStop(0.45, 'rgba(240, 174, 178, 0.18)');
+  grad.addColorStop(1, 'rgba(240, 174, 178, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createFaceTexture(isFemale: boolean): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -515,84 +544,135 @@ export function createFaceTexture(isFemale: boolean): THREE.CanvasTexture {
     g.translate(cx, cy);
     if (flip) g.scale(-1, 1);
 
-    // Eyebrow
-    g.strokeStyle = isFemale ? '#1c1412' : '#261b16';
-    g.lineWidth = 7;
+    // Feathered natural eyebrow
+    g.strokeStyle = isFemale ? '#1b1210' : '#241813';
+    g.lineWidth = isFemale ? 5.5 : 7.5;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(-36, -42);
-    g.quadraticCurveTo(0, -56, 36, -40);
+    if (isFemale) {
+      g.moveTo(-36, -34);
+      g.quadraticCurveTo(-2, -48, 34, -36);
+    } else {
+      g.moveTo(-38, -36);
+      g.quadraticCurveTo(-4, -44, 36, -34);
+    }
     g.stroke();
 
-    // Sclera
-    g.fillStyle = '#fbfaf8';
+    // Soft upper eyelid crease
+    g.strokeStyle = 'rgba(130, 86, 72, 0.42)';
+    g.lineWidth = 2.6;
     g.beginPath();
-    g.ellipse(0, 0, 29, 25, 0, 0, Math.PI * 2);
+    g.moveTo(-26, -15);
+    g.quadraticCurveTo(0, -28, 26, -13);
+    g.stroke();
+
+    // Almond sclera
+    g.fillStyle = '#f8f6f2';
+    g.beginPath();
+    g.moveTo(-27, 1);
+    g.quadraticCurveTo(0, -19, 27, 0);
+    g.quadraticCurveTo(0, 17, -27, 1);
+    g.closePath();
     g.fill();
 
-    // Iris
-    g.fillStyle = '#241816';
+    // Clip iris inside almond eye opening
+    g.save();
+    g.clip();
+
+    // Rich dark brown iris with subtle gradient
+    const irisGrad = g.createRadialGradient(0, -1, 2, 0, 0, 15);
+    irisGrad.addColorStop(0, '#160d0b');
+    irisGrad.addColorStop(0.65, '#3b241c');
+    irisGrad.addColorStop(1, '#1c100d');
+    g.fillStyle = irisGrad;
     g.beginPath();
-    g.arc(2, 2, 18, 0, Math.PI * 2);
+    g.arc(1, 0, 13.5, 0, Math.PI * 2);
     g.fill();
 
-    // Pupil + catchlights
-    g.fillStyle = '#110a09';
+    // Pupil + natural light catchlight
+    g.fillStyle = '#0c0706';
     g.beginPath();
-    g.arc(2, 3, 9, 0, Math.PI * 2);
+    g.arc(1, 0, 6.2, 0, Math.PI * 2);
     g.fill();
 
     g.fillStyle = '#ffffff';
     g.beginPath();
-    g.arc(-4, -5, 5.5, 0, Math.PI * 2);
+    g.arc(-3.5, -4, 3.2, 0, Math.PI * 2);
     g.fill();
     g.beginPath();
-    g.arc(9, 8, 2.5, 0, Math.PI * 2);
+    g.arc(5.5, 4, 1.4, 0, Math.PI * 2);
     g.fill();
+    g.restore();
 
-    // Upper lash line
-    g.strokeStyle = '#160f0e';
-    g.lineWidth = isFemale ? 7.5 : 5.5;
+    // Natural upper lash line
+    g.strokeStyle = '#140c0b';
+    g.lineWidth = isFemale ? 5.2 : 4.2;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(-31, -6);
-    g.quadraticCurveTo(0, -30, 31, -2);
+    g.moveTo(-27, 1);
+    g.quadraticCurveTo(0, -19, 27, 0);
     g.stroke();
 
     if (isFemale) {
-      g.lineWidth = 4.5;
+      g.lineWidth = 3.2;
       g.beginPath();
-      g.moveTo(27, -5);
-      g.lineTo(38, -14);
+      g.moveTo(24, -2);
+      g.lineTo(33, -8);
       g.stroke();
     }
+
+    // Subtle lower lid shadow
+    g.strokeStyle = 'rgba(130, 86, 72, 0.28)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-20, 9);
+    g.quadraticCurveTo(0, 16, 20, 8);
+    g.stroke();
 
     g.restore();
   };
 
-  drawEye(150, 112, false);
-  drawEye(362, 112, true);
+  drawEye(158, 108, false);
+  drawEye(354, 108, true);
 
-  // Warm soft cheeks
-  const drawBlush = (cx: number, cy: number) => {
-    const grad = g.createRadialGradient(cx, cy, 2, cx, cy, 42);
-    grad.addColorStop(0, 'rgba(232, 138, 134, 0.34)');
-    grad.addColorStop(1, 'rgba(232, 138, 134, 0)');
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(cx, cy, 42, 0, Math.PI * 2);
-    g.fill();
-  };
-  drawBlush(120, 170);
-  drawBlush(392, 170);
-
-  // Soft warm smile
-  g.strokeStyle = isFemale ? '#b96966' : '#a8675c';
+  // Subtle nose bridge shading
+  g.strokeStyle = 'rgba(138, 92, 74, 0.22)';
   g.lineWidth = 5;
   g.lineCap = 'round';
   g.beginPath();
+  g.moveTo(256, 114);
+  g.lineTo(256, 152);
+  g.stroke();
+
+  // Warm soft cheek contour
+  const drawBlush = (cx: number, cy: number) => {
+    const grad = g.createRadialGradient(cx, cy, 2, cx, cy, 38);
+    grad.addColorStop(0, isFemale ? 'rgba(218, 126, 122, 0.28)' : 'rgba(196, 118, 104, 0.16)');
+    grad.addColorStop(1, 'rgba(218, 126, 122, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, 38, 0, Math.PI * 2);
+    g.fill();
+  };
+  drawBlush(124, 164);
+  drawBlush(388, 164);
+
+  // Natural sculpted upper & lower lips with warm smile
+  g.fillStyle = isFemale ? 'rgba(186, 98, 96, 0.72)' : 'rgba(164, 96, 86, 0.55)';
+  g.beginPath();
   g.moveTo(228, 206);
-  g.quadraticCurveTo(256, 222, 284, 206);
+  g.quadraticCurveTo(244, 198, 256, 202);
+  g.quadraticCurveTo(268, 198, 284, 206);
+  g.quadraticCurveTo(256, 222, 228, 206);
+  g.closePath();
+  g.fill();
+
+  g.strokeStyle = isFemale ? '#9c5250' : '#8d534a';
+  g.lineWidth = 2.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(227, 206);
+  g.quadraticCurveTo(256, 215, 285, 206);
   g.stroke();
 
   const tex = new THREE.CanvasTexture(c);

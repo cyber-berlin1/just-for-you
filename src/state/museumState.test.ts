@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MUSEUM_BOUNDS,
   computeNoState,
+  computeResponsiveCameraFov,
   computeWalkChoreography,
   dampFactor,
   smoothstep,
@@ -42,11 +43,15 @@ test('computeWalkChoreography hits greeting, hand-holding, and proposal arrival 
   assert.ok(arrival.camPos[0] > 30);
 });
 
-test('smoothstep and dampFactor stay bounded in [0, 1]', () => {
+test('smoothstep, dampFactor, and computeResponsiveCameraFov stay bounded', () => {
   assert.equal(smoothstep(-1), 0);
   assert.equal(smoothstep(0.5), 0.5);
   assert.equal(smoothstep(2), 1);
 
   const f = dampFactor(0.016, 2.0);
   assert.ok(f > 0 && f < 1);
+
+  assert.equal(computeResponsiveCameraFov(16 / 9), 48);
+  const mobileFov = computeResponsiveCameraFov(390 / 844);
+  assert.ok(mobileFov > 55 && mobileFov <= 66);
 });

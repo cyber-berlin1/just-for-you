@@ -1,7 +1,6 @@
 import { Component, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfettiCanvas } from './components/ConfettiCanvas';
 import { IntroOverlay } from './components/IntroOverlay';
-import { MemoriesGallery } from './components/MemoriesGallery';
 import { MuseumCanvas } from './components/MuseumCanvas';
 import { ProposalOverlay } from './components/ProposalOverlay';
 import { GALLERY_CONFIG } from './config/galleryConfig';
@@ -42,10 +41,9 @@ export default function App() {
   const [heroPhotoUrl, setHeroPhotoUrl] = useState<string>(
     GALLERY_CONFIG.PHOTO_SRC
   );
-  const [customPhotos, setCustomPhotos] = useState<string[]>([]);
   const [noState, setNoState] = useState<NoButtonState>(INITIAL_NO_STATE);
   const [burstKey, setBurstKey] = useState(0);
-  const [showMemoriesCta, setShowMemoriesCta] = useState(false);
+  const [showReplayCta, setShowReplayCta] = useState(false);
   const [walkResetNonce, setWalkResetNonce] = useState(0);
 
   // Sync deterministic phase attribute on body for inspection
@@ -53,7 +51,7 @@ export default function App() {
     document.body.dataset.phase = phase;
   }, [phase]);
 
-  // Transition from "forever starts now" card to "Noah wants to kiss you" prompt
+  // Transition from "forever starts now" card to "Berlin wants to kiss you" prompt
   useEffect(() => {
     if (phase !== 'said-yes') return;
     const t = window.setTimeout(() => {
@@ -62,14 +60,14 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [phase]);
 
-  // Reveal "See our memories" cleanly after enjoying the kiss embrace
+  // Reveal replay control cleanly after enjoying the kiss embrace
   useEffect(() => {
     if (phase !== 'kiss') {
-      setShowMemoriesCta(false);
+      setShowReplayCta(false);
       return;
     }
     const t = window.setTimeout(() => {
-      setShowMemoriesCta(true);
+      setShowReplayCta(true);
     }, 2600);
     return () => window.clearTimeout(t);
   }, [phase]);
@@ -80,7 +78,6 @@ export default function App() {
 
   const handlePickPhoto = useCallback((url: string) => {
     setHeroPhotoUrl(url);
-    setCustomPhotos([url]);
   }, []);
 
   const handleSkipToQuestion = useCallback(() => {
@@ -110,29 +107,21 @@ export default function App() {
   }, []);
 
   const handleKissSkip = useCallback(() => {
-    setPhase('memories');
-  }, []);
-
-  const handleSeeMemories = useCallback(() => {
-    setPhase('memories');
+    setPhase('finale');
   }, []);
 
   const handleReplay = useCallback(() => {
     setNoState(INITIAL_NO_STATE);
-    setShowMemoriesCta(false);
+    setShowReplayCta(false);
     setWalkResetNonce((n) => n + 1);
     setPhase('walk');
   }, []);
 
-  const allPhotos = useMemo(() => {
-    if (customPhotos.length > 0) {
-      return [...customPhotos, ...GALLERY_CONFIG.MEMORIES.slice(1)];
-    }
-    return GALLERY_CONFIG.MEMORIES;
-  }, [customPhotos]);
-
   const celebrationActive =
-    phase === 'said-yes' || phase === 'kiss-prompt' || phase === 'kiss';
+    phase === 'said-yes' ||
+    phase === 'kiss-prompt' ||
+    phase === 'kiss' ||
+    phase === 'finale';
 
   return (
     <main className="relative w-full h-full overflow-hidden">
@@ -164,7 +153,7 @@ export default function App() {
           type="button"
           data-testid="skip-btn"
           onClick={handleSkipToQuestion}
-          className="fixed top-4 right-4 z-20 px-4 py-1.5 rounded-full bg-[#1d1b1d]/85 hover:bg-[#111011] text-[#f5efe6] text-xs font-medium border border-white/15 underline underline-offset-4 transition cursor-pointer"
+          className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-20 min-h-[38px] px-4 py-1.5 rounded-full bg-[#1d1b1d]/85 hover:bg-[#111011] text-[#f5efe6] text-xs font-medium border border-white/15 underline underline-offset-4 transition cursor-pointer"
         >
           Skip to the question
         </button>
@@ -182,23 +171,11 @@ export default function App() {
         phase={phase}
         hisName={GALLERY_CONFIG.HIS_NAME}
         noState={noState}
-        showMemoriesCta={showMemoriesCta}
+        showReplayCta={showReplayCta}
         onNoClick={handleNoClick}
         onYesClick={handleYesClick}
         onKissYes={handleKissYes}
         onKissSkip={handleKissSkip}
-        onSeeMemories={handleSeeMemories}
-        onReplay={handleReplay}
-      />
-
-      <MemoriesGallery
-        visible={phase === 'memories'}
-        title={GALLERY_CONFIG.WIN_TITLE}
-        message={GALLERY_CONFIG.WIN_MSG.replace(
-          /\{name\}/g,
-          GALLERY_CONFIG.NAME
-        )}
-        photos={allPhotos}
         onReplay={handleReplay}
       />
 

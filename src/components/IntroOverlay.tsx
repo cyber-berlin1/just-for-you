@@ -64,8 +64,8 @@ export function IntroOverlay({
           </span>
         </div>
 
-        {/* Sleek collection progress bar matching reference video */}
-        <div className="mt-10 w-72 sm:w-80">
+        {/* Sleek collection progress bar */}
+        <div className="mt-8 sm:mt-10 w-full max-w-[18rem] sm:max-w-[20rem]">
           <div className="h-[3px] w-full rounded-full bg-white/15 overflow-hidden">
             <div
               className="h-full bg-[#f5efe6] transition-[width] duration-75"
@@ -79,7 +79,7 @@ export function IntroOverlay({
         </div>
 
         <div
-          className={`mt-9 flex flex-col items-center gap-4 transition-opacity duration-500 ${
+          className={`mt-8 sm:mt-9 flex flex-col items-center gap-3.5 sm:gap-4 transition-opacity duration-500 ${
             ready ? 'opacity-100' : 'opacity-65'
           }`}
         >
@@ -87,12 +87,12 @@ export function IntroOverlay({
             type="button"
             onClick={onEnter}
             data-testid="enter-gallery-btn"
-            className="px-8 py-3 rounded-full bg-[#f6efe4] text-[#1f191b] font-semibold text-sm sm:text-base tracking-tight hover:bg-white active:scale-[0.98] transition cursor-pointer shadow-lg"
+            className="px-8 py-3 min-h-[44px] rounded-full bg-[#f6efe4] text-[#1f191b] font-semibold text-sm sm:text-base tracking-tight hover:bg-white active:scale-[0.98] transition cursor-pointer shadow-lg"
           >
             Enter the gallery
           </button>
 
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#b9b2a9] hover:text-[#f6efe4] underline underline-offset-4 cursor-pointer py-1">
+          <label className="inline-flex items-center gap-1.5 text-xs text-[#b9b2a9] hover:text-[#f6efe4] underline underline-offset-4 cursor-pointer py-2 min-h-[40px]">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Preview with your photo</span>
             <input
